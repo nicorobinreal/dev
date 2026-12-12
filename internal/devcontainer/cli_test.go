@@ -16,6 +16,8 @@ func TestUpArgs(t *testing.T) {
 		{UpOptions{RemoveExisting: true}, "devcontainer up --workspace-folder /home/u.linux/shop --remove-existing-container"},
 		{UpOptions{RemoveExisting: true, BuildNoCache: true}, "devcontainer up --workspace-folder /home/u.linux/shop --remove-existing-container --build-no-cache"},
 		{UpOptions{StarterImage: "dev-starter:local"}, "env DEV_STARTER_IMAGE=dev-starter:local devcontainer up --workspace-folder /home/u.linux/shop"},
+		{UpOptions{TailscaleHost: "mbp-shop"}, "env DEV_TAILSCALE_HOST=mbp-shop devcontainer up --workspace-folder /home/u.linux/shop"},
+		{UpOptions{StarterImage: "dev-starter:local", TailscaleHost: "mbp-shop", RemoveExisting: true}, "env DEV_STARTER_IMAGE=dev-starter:local DEV_TAILSCALE_HOST=mbp-shop devcontainer up --workspace-folder /home/u.linux/shop --remove-existing-container"},
 	}
 	for _, c := range cases {
 		if got := strings.Join(UpArgs(ws, c.o), " "); got != c.want {
@@ -74,7 +76,7 @@ func TestRequirements(t *testing.T) {
 		}
 		seen[r.ID] = true
 	}
-	for _, id := range []string{"host-network", "workspace-path", "gh-token", "git-config", "sshd", "auth-volumes"} {
+	for _, id := range []string{"host-network", "workspace-path", "gh-token", "git-config", "tailscale-host", "sshd", "auth-volumes"} {
 		if !seen[id] {
 			t.Errorf("missing requirement %s", id)
 		}

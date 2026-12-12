@@ -28,12 +28,18 @@ const Dir = ".devcontainer"
 const RootFile = ".devcontainer.json"
 
 // StarterImage is the published base image of the latest starter.
-const StarterImage = "ghcr.io/nicorobinreal/dev-starter:v2"
+const StarterImage = "ghcr.io/nicorobinreal/dev-starter:v3"
 
 // StarterImageEnv names the environment variable that overrides the starter's
 // base image. devcontainer.json passes ${localEnv:DEV_STARTER_IMAGE} as a build
 // arg, so it must be set in the environment of `devcontainer up` on the VM.
 const StarterImageEnv = "DEV_STARTER_IMAGE"
+
+// TailscaleHostEnv names the variable holding the project's tailnet name
+// (<machine>-<name>). The VM sets it in /etc/environment (provisioning step
+// dev-env) and devcontainer up gets it explicitly too; the starter passes
+// ${localEnv:DEV_TAILSCALE_HOST} into the container as containerEnv.
+const TailscaleHostEnv = "DEV_TAILSCALE_HOST"
 
 // registry lists every released starter and the hash of its files. Released
 // entries are append-only: never edit templates/devcontainer/vN once vN has
@@ -44,6 +50,7 @@ var registry = []struct {
 }{
 	{1, "cba8e30868686f5fb5f969cc9c0843e92be7e90d0d03a42f90f9914ac307dccd"},
 	{2, "28af1e57280f18e0d61463c54106892bde81b753c97d3f85482c0e1efbe32271"},
+	{3, "ce132d6657f7b93ed774b19f5acdb6d61e6accd33c2f56ff504bdbaf701dc0a1"},
 }
 
 // Starter is one released starter version.

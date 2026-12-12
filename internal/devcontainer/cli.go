@@ -19,14 +19,25 @@ type UpOptions struct {
 	// the starter's Dockerfile builds FROM it (e2e before the image is
 	// published). Callers pass os.Getenv(StarterImageEnv) from the Mac.
 	StarterImage string
+	// TailscaleHost, if set, is exported as DEV_TAILSCALE_HOST for the CLI,
+	// so the starter's containerEnv gets it even on a VM that hasn't run the
+	// dev-env provisioning step yet.
+	TailscaleHost string
 }
 
 // UpArgs is the argv (to run inside the VM) that starts the devcontainer.
-// With StarterImage set it is prefixed with `env DEV_STARTER_IMAGE=<image>`.
+// StarterImage and TailscaleHost, when set, are passed through `env`.
 func UpArgs(workspace string, o UpOptions) []string {
-	var args []string
+	var env []string
 	if o.StarterImage != "" {
-		args = append(args, "env", StarterImageEnv+"="+o.StarterImage)
+		env = append(env, StarterImageEnv+"="+o.StarterImage)
+	}
+	if o.TailscaleHost != "" {
+		env = append(env, TailscaleHostEnv+"="+o.TailscaleHost)
+	}
+	var args []string
+	if len(env) > 0 {
+		args = append(append(args, "env"), env...)
 	}
 	args = append(args, "devcontainer", "up", "--workspace-folder", workspace)
 	if o.RemoveExisting {

@@ -53,6 +53,12 @@ var Requirements = []Requirement{
 		},
 	},
 	{
+		ID:      "tailscale-host",
+		Title:   "Pass the project's tailnet name into the container as DEV_TAILSCALE_HOST",
+		Why:     "the project is reached at http://<machine>-<name>:<port>, and code in the container (compose files, dev servers' allowed hosts, base URLs) can only learn that name from this variable; the VM sets it and dev passes it to devcontainer up",
+		Starter: []string{`"containerEnv": {"DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}"}`},
+	},
+	{
 		ID:    "sshd",
 		Title: "Run sshd on port 2222 with the persisted host keys and authorized_keys",
 		Why:   "the <name>-dev SSH host (Zed, the Claude and Codex desktop apps) connects straight into the container",

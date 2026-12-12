@@ -22,6 +22,7 @@ func (a *App) containerExec(ctx context.Context, p state.Project, argv ...string
 // containerUp runs `devcontainer up` (or a rebuild) in the VM.
 func (a *App) containerUp(ctx context.Context, p state.Project, o devcontainer.UpOptions) (devcontainer.UpResult, error) {
 	o.StarterImage = os.Getenv(devcontainer.StarterImageEnv)
+	o.TailscaleHost = p.TailscaleHost
 	a.Notef("starting devcontainer (devcontainer up)…\n")
 	script := devcontainer.Script(devcontainer.UpArgs(p.Workspace, o))
 	res, err := a.lima().Shell(ctx, p.LimaInstance, script, lima.WithWorkdir(p.Workspace))

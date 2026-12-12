@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
+	"github.com/nicorobinreal/dev/internal/devcontainer"
 	"github.com/nicorobinreal/dev/internal/gh"
 	"github.com/nicorobinreal/dev/internal/gitconfig"
 )
@@ -22,6 +24,7 @@ const (
 	StepTailscale    = "tailscale"
 	StepContainerSSH = "container-ssh"
 	StepGitConfig    = "git-config"
+	StepDevEnv       = "dev-env"
 )
 
 // Image bumps: lima pins the Ubuntu cloud image for new VMs. When it is bumped
@@ -116,6 +119,11 @@ func Steps() []Step {
 				}
 				return prelude + body, nil
 			},
+		},
+		{
+			ID:          StepDevEnv,
+			Description: devcontainer.TailscaleHostEnv + " in /etc/environment",
+			Script:      devEnvScript,
 		},
 	}
 }
@@ -252,6 +260,23 @@ printf '%%s\n' "$key" > "$kf"
 unset key
 sudo tailscale up --auth-key="file:$kf" --hostname=%s --advertise-tags=%s
 `, shq(p.TailscaleHostname), shq(p.TailscaleTag)), nil
+}
+
+var validHostname = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
+
+// devEnvScript sets DEV_TAILSCALE_HOST in /etc/environment, which pam_env
+// loads into every SSH session, limactl shell and VS Code's server included,
+// so `devcontainer up` sees it however it is started. Only our own line is
+// replaced; Lima keeps its block between #LIMA-START and #LIMA-END.
+func devEnvScript(p Params) (string, error) {
+	if !validHostname.MatchString(p.TailscaleHostname) {
+		return "", fmt.Errorf("invalid tailscale hostname %q", p.TailscaleHostname)
+	}
+	return prelude + fmt.Sprintf(`
+line=%s
+sudo sed -i '/^%s=/d' /etc/environment
+printf '%%s\n' "$line" | sudo tee -a /etc/environment >/dev/null
+`, shq(devcontainer.TailscaleHostEnv+"="+p.TailscaleHostname), devcontainer.TailscaleHostEnv), nil
 }
 
 func containerSSHScript(p Params) (string, error) {
