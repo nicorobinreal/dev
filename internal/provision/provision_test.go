@@ -151,9 +151,6 @@ func TestRunIdempotent(t *testing.T) {
 	if strings.Join(ran, " ") != want || strings.Join(vm.ran, " ") != want {
 		t.Fatalf("ran %v / executed %v, want %s", ran, vm.ran, want)
 	}
-	if NeedsSessionReset(ran) {
-		t.Error("docker did not run")
-	}
 	// Second run does nothing.
 	vm.ran = nil
 	ran, err = Run(context.Background(), vm, params(&minted), nil)
@@ -307,6 +304,24 @@ func TestScriptsParse(t *testing.T) {
 	for _, sc := range scripts {
 		if out, err := exec.Command(bash, "-n", "-c", sc).CombinedOutput(); err != nil {
 			t.Errorf("bash -n: %v: %s\n%s", err, out, sc)
+		}
+	}
+}
+
+func TestNeedsSessionReset(t *testing.T) {
+	cases := []struct {
+		ran  []string
+		want bool
+	}{
+		{nil, false},
+		{[]string{StepGitConfig, StepContainerSSH}, false},
+		{[]string{StepDocker}, true},
+		{[]string{StepDevEnv}, true},
+		{[]string{StepClone, StepDevEnv}, true},
+	}
+	for _, c := range cases {
+		if got := NeedsSessionReset(c.ran); got != c.want {
+			t.Errorf("NeedsSessionReset(%v) = %v, want %v", c.ran, got, c.want)
 		}
 	}
 }

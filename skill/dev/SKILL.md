@@ -212,4 +212,6 @@ allows it.
   host users reach its services at (`http://$DEV_TAILSCALE_HOST:<port>`). Use it
   for compose base URLs or a dev server's allowed hosts instead of hardcoding
   the name. Empty means the devcontainer lacks the **tailscale-host** setting
-  (a starter before v3).
+  (a starter before v3), or, after `dev upgrade` added it to a running VM, an
+  editor server started before the upgrade built the container: have the user
+  close the editor, then `dev down <name>` and `dev up <name>`.

@@ -191,13 +191,15 @@ func selectSteps(only []string) ([]Step, error) {
 	return out, nil
 }
 
-// NeedsSessionReset reports whether ran includes the docker step. Group
-// membership changes only apply to new SSH logins, and limactl shell reuses a
-// ControlMaster connection, so the caller should then call
-// lima.Client.ResetSSH before running docker or devcontainer commands.
+// NeedsSessionReset reports whether ran includes a step whose effect only
+// applies to new SSH logins: docker (group membership) or dev-env
+// (/etc/environment, loaded by pam_env at login). limactl shell, and editors
+// using the lima-<name> host, reuse a ControlMaster connection that persists,
+// so the caller should then call lima.Client.ResetSSH before running docker or
+// devcontainer commands.
 func NeedsSessionReset(ran []string) bool {
 	for _, id := range ran {
-		if id == StepDocker {
+		if id == StepDocker || id == StepDevEnv {
 			return true
 		}
 	}

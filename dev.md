@@ -97,7 +97,7 @@ Every project has a short name, used by all commands and for everything local to
 7. Tailscale, joined as `<machine>-<name>` with a freshly minted auth key (see Credentials).
 8. sshd host keys and `authorized_keys` for the container written to `~/.config/dev/container-ssh/`.
 9. Git identity from the Mac (`user.name`, `user.email`, `init.defaultBranch` from its global config, nothing else) written to `~/.config/dev/git/config`, which the VM's `~/.gitconfig` includes.
-10. `DEV_TAILSCALE_HOST=<machine>-<name>` in `/etc/environment` (replacing only that line; Lima keeps its own block there). pam_env loads it into every SSH session, so `devcontainer up` sees it whether `dev`, VS Code or a shell starts it.
+10. `DEV_TAILSCALE_HOST=<machine>-<name>` in `/etc/environment` (replacing only that line; Lima keeps its own block there). pam_env loads it into every SSH session, so `devcontainer up` sees it whether `dev`, VS Code or a shell starts it. pam_env only runs at login, so after this step `dev` closes the persistent SSH master connection (as after the Docker step), and `dev upgrade` on a running VM warns that an editor server already running there keeps the old environment until it restarts (`dev down` + `dev up`).
 
 The VM records the IDs of every step it has run in `/etc/dev/provision-steps` (one per line), not just the highest number, so steps can be added in any order during development. `dev upgrade` runs any known step missing from that file. A later optimisation: provision once into a base VM and copy it for each `dev new`.
 

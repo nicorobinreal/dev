@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -13,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/nicorobinreal/dev/internal/browser"
+	"github.com/nicorobinreal/dev/internal/devcontainer"
 	"github.com/nicorobinreal/dev/internal/gh"
 	"github.com/nicorobinreal/dev/internal/lima"
 	"github.com/nicorobinreal/dev/internal/provision"
@@ -205,6 +207,7 @@ func (a *App) upgradeOne(ctx context.Context, name string) ([]string, error) {
 			return nil, err
 		}
 	}
+	wasRunning := inst.Running()
 	missing, err := provision.Missing(ctx, a.vm(p))
 	if err != nil || len(missing) == 0 {
 		return nil, err
@@ -213,7 +216,12 @@ func (a *App) upgradeOne(ctx context.Context, name string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.runProvision(ctx, p, token, stepIDs(missing))
+	ran, err := a.runProvision(ctx, p, token, stepIDs(missing))
+	if wasRunning && slices.Contains(ran, provision.StepDevEnv) {
+		a.Notef("%s: an editor server started on the VM before this upgrade (VS Code, Cursor, Zed) keeps the old environment, so a devcontainer rebuild from the editor won't get %s. Close the editor and run `dev down %s && dev up %s` (dev's own commands are fine).\n",
+			name, devcontainer.TailscaleHostEnv, name, name)
+	}
+	return ran, err
 }
 
 func newPruneCmd(a *App) *cobra.Command {
