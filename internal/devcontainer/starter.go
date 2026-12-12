@@ -28,7 +28,7 @@ const Dir = ".devcontainer"
 const RootFile = ".devcontainer.json"
 
 // StarterImage is the published base image of the latest starter.
-const StarterImage = "ghcr.io/nicorobinreal/dev-starter:v3"
+const StarterImage = "ghcr.io/nicorobinreal/dev-starter:v4"
 
 // StarterImageEnv names the environment variable that overrides the starter's
 // base image. devcontainer.json passes ${localEnv:DEV_STARTER_IMAGE} as a build
@@ -41,6 +41,11 @@ const StarterImageEnv = "DEV_STARTER_IMAGE"
 // ${localEnv:DEV_TAILSCALE_HOST} into the container as containerEnv.
 const TailscaleHostEnv = "DEV_TAILSCALE_HOST"
 
+// TailscaleFQDNEnv names the variable holding the project's full tailnet DNS
+// name (<machine>-<name>.<tailnet>.ts.net), for devices that don't resolve
+// the short name (iOS). Set like TailscaleHostEnv (step dev-env-fqdn).
+const TailscaleFQDNEnv = "DEV_TAILSCALE_FQDN"
+
 // registry lists every released starter and the hash of its files. Released
 // entries are append-only: never edit templates/devcontainer/vN once vN has
 // shipped, add vN+1 instead (and bump StarterImage).
@@ -51,6 +56,7 @@ var registry = []struct {
 	{1, "cba8e30868686f5fb5f969cc9c0843e92be7e90d0d03a42f90f9914ac307dccd"},
 	{2, "28af1e57280f18e0d61463c54106892bde81b753c97d3f85482c0e1efbe32271"},
 	{3, "ce132d6657f7b93ed774b19f5acdb6d61e6accd33c2f56ff504bdbaf701dc0a1"},
+	{4, "16a4c55f80914b4fcbde1b952915fa0b8d80425bddeffbf96b5ef88f2fb76aaa"},
 }
 
 // Starter is one released starter version.

@@ -25,6 +25,7 @@ const (
 	StepContainerSSH = "container-ssh"
 	StepGitConfig    = "git-config"
 	StepDevEnv       = "dev-env"
+	StepDevEnvFQDN   = "dev-env-fqdn"
 )
 
 // Image bumps: lima pins the Ubuntu cloud image for new VMs. When it is bumped
@@ -124,6 +125,11 @@ func Steps() []Step {
 			ID:          StepDevEnv,
 			Description: devcontainer.TailscaleHostEnv + " in /etc/environment",
 			Script:      devEnvScript,
+		},
+		{
+			ID:          StepDevEnvFQDN,
+			Description: devcontainer.TailscaleFQDNEnv + " in /etc/environment",
+			Script:      static(devEnvFQDN),
 		},
 	}
 }
@@ -278,6 +284,18 @@ sudo sed -i '/^%s=/d' /etc/environment
 printf '%%s\n' "$line" | sudo tee -a /etc/environment >/dev/null
 `, shq(devcontainer.TailscaleHostEnv+"="+p.TailscaleHostname), devcontainer.TailscaleHostEnv), nil
 }
+
+// devEnvFQDN sets DEV_TAILSCALE_FQDN in /etc/environment from the node's own
+// DNS name (tailscale is up by now), the same way as devEnvScript.
+var devEnvFQDN = fmt.Sprintf(`
+fqdn="$(tailscale status --json | jq -r '.Self.DNSName // empty')"
+fqdn="${fqdn%%.}"
+case "$fqdn" in
+  ''|*[!a-z0-9.-]*) echo "dev: no valid tailnet DNS name (got '$fqdn'); is MagicDNS on?" >&2; exit 1 ;;
+esac
+sudo sed -i '/^%[1]s=/d' /etc/environment
+printf '%[1]s=%%s\n' "$fqdn" | sudo tee -a /etc/environment >/dev/null
+`, devcontainer.TailscaleFQDNEnv)
 
 func containerSSHScript(p Params) (string, error) {
 	key := strings.TrimSpace(p.LimaPubKey)

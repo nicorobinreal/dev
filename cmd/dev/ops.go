@@ -217,9 +217,9 @@ func (a *App) upgradeOne(ctx context.Context, name string) ([]string, error) {
 		return nil, err
 	}
 	ran, err := a.runProvision(ctx, p, token, stepIDs(missing))
-	if wasRunning && slices.Contains(ran, provision.StepDevEnv) {
-		a.Notef("%s: an editor server started on the VM before this upgrade (VS Code, Cursor, Zed) keeps the old environment, so a devcontainer rebuild from the editor won't get %s. Close the editor and run `dev down %s && dev up %s` (dev's own commands are fine).\n",
-			name, devcontainer.TailscaleHostEnv, name, name)
+	if wasRunning && (slices.Contains(ran, provision.StepDevEnv) || slices.Contains(ran, provision.StepDevEnvFQDN)) {
+		a.Notef("%s: an editor server started on the VM before this upgrade (VS Code, Cursor, Zed) keeps the old environment, so a devcontainer rebuild from the editor won't get %s / %s. Close the editor and run `dev down %s && dev up %s` (dev's own commands are fine).\n",
+			name, devcontainer.TailscaleHostEnv, devcontainer.TailscaleFQDNEnv, name, name)
 	}
 	return ran, err
 }

@@ -17,6 +17,7 @@ func TestUpArgs(t *testing.T) {
 		{UpOptions{RemoveExisting: true, BuildNoCache: true}, "devcontainer up --workspace-folder /home/u.linux/shop --remove-existing-container --build-no-cache"},
 		{UpOptions{StarterImage: "dev-starter:local"}, "env DEV_STARTER_IMAGE=dev-starter:local devcontainer up --workspace-folder /home/u.linux/shop"},
 		{UpOptions{TailscaleHost: "mbp-shop"}, "env DEV_TAILSCALE_HOST=mbp-shop devcontainer up --workspace-folder /home/u.linux/shop"},
+		{UpOptions{TailscaleHost: "mbp-shop", TailscaleFQDN: "mbp-shop.tail1.ts.net"}, "env DEV_TAILSCALE_HOST=mbp-shop DEV_TAILSCALE_FQDN=mbp-shop.tail1.ts.net devcontainer up --workspace-folder /home/u.linux/shop"},
 		{UpOptions{StarterImage: "dev-starter:local", TailscaleHost: "mbp-shop", RemoveExisting: true}, "env DEV_STARTER_IMAGE=dev-starter:local DEV_TAILSCALE_HOST=mbp-shop devcontainer up --workspace-folder /home/u.linux/shop --remove-existing-container"},
 	}
 	for _, c := range cases {

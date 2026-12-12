@@ -174,14 +174,14 @@ Requirements (the starter's settings that provide each):
   `init.defaultBranch`, which `dev up` re-syncs. Don't mount it at
   `~/.config/git`: `git config --global` writes there when `~/.gitconfig` doesn't
   exist yet. Without it, commits in the container have no identity.
-- **tailscale-host**: `"containerEnv": {"DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}"}`.
-  The VM sets the variable to the project's tailnet name (`<machine>-<name>`)
-  and `dev` passes it to `devcontainer up`; this line forwards it into the
-  container. Without it, code in the container can't learn the name users reach
-  it by.
+- **tailscale-host**: `"containerEnv": {"DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}", "DEV_TAILSCALE_FQDN": "${localEnv:DEV_TAILSCALE_FQDN}"}`.
+  The VM sets them to the project's tailnet name (`<machine>-<name>`) and its
+  full DNS name (`<machine>-<name>.<tailnet>.ts.net`), and `dev` passes them to
+  `devcontainer up`; these lines forward them into the container. Without
+  them, code in the container can't learn the names users reach it by.
 - **sshd**: sshd on port 2222 using the persisted keys mounted from
   `source=${localEnv:HOME}/.config/dev/container-ssh,target=/run/secrets/ssh,type=bind,readonly`.
-  Easiest: build `FROM ghcr.io/nicorobinreal/dev-starter:v3` (it has the sshd
+  Easiest: build `FROM ghcr.io/nicorobinreal/dev-starter:v4` (it has the sshd
   feature and `/usr/local/bin/dev-sshd-keys`) and append `&& /usr/local/bin/dev-sshd-keys`
   to `postStartCommand`. Needed for the `<name>-dev` SSH host (Zed, the Claude
   and Codex desktop apps).
@@ -209,9 +209,11 @@ allows it.
   lacks the **git-config** mount (e.g. a starter v1); don't set it in the repo's
   `.git/config` unless the user asks.
 - `DEV_TAILSCALE_HOST` holds the project's tailnet name (e.g. `mbp-shop`), the
-  host users reach its services at (`http://$DEV_TAILSCALE_HOST:<port>`). Use it
-  for compose base URLs or a dev server's allowed hosts instead of hardcoding
-  the name. Empty means the devcontainer lacks the **tailscale-host** setting
-  (a starter before v3), or, after `dev upgrade` added it to a running VM, an
+  host users reach its services at (`http://$DEV_TAILSCALE_HOST:<port>`), and
+  `DEV_TAILSCALE_FQDN` the full name (e.g. `mbp-shop.tail1234.ts.net`), which
+  devices that don't resolve short names (iOS) need. Use both for compose
+  allowed origins / base URLs or a dev server's allowed hosts instead of
+  hardcoding names. Empty means the devcontainer lacks the **tailscale-host**
+  setting (a starter before v3, or before v4 for the FQDN), or, after `dev upgrade` added it to a running VM, an
   editor server started before the upgrade built the container: have the user
   close the editor, then `dev down <name>` and `dev up <name>`.

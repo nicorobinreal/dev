@@ -54,9 +54,9 @@ var Requirements = []Requirement{
 	},
 	{
 		ID:      "tailscale-host",
-		Title:   "Pass the project's tailnet name into the container as DEV_TAILSCALE_HOST",
-		Why:     "the project is reached at http://<machine>-<name>:<port>, and code in the container (compose files, dev servers' allowed hosts, base URLs) can only learn that name from this variable; the VM sets it and dev passes it to devcontainer up",
-		Starter: []string{`"containerEnv": {"DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}"}`},
+		Title:   "Pass the project's tailnet names into the container as DEV_TAILSCALE_HOST and DEV_TAILSCALE_FQDN",
+		Why:     "the project is reached at http://<machine>-<name>:<port> (or the full <machine>-<name>.<tailnet>.ts.net, which iOS needs), and code in the container (compose files, dev servers' allowed hosts, base URLs) can only learn those names from these variables; the VM sets them and dev passes them to devcontainer up",
+		Starter: []string{`"containerEnv": {"DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}", "DEV_TAILSCALE_FQDN": "${localEnv:DEV_TAILSCALE_FQDN}"}`},
 	},
 	{
 		ID:    "sshd",

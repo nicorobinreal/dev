@@ -23,10 +23,12 @@ type UpOptions struct {
 	// so the starter's containerEnv gets it even on a VM that hasn't run the
 	// dev-env provisioning step yet.
 	TailscaleHost string
+	// TailscaleFQDN, if set, is exported as DEV_TAILSCALE_FQDN the same way.
+	TailscaleFQDN string
 }
 
 // UpArgs is the argv (to run inside the VM) that starts the devcontainer.
-// StarterImage and TailscaleHost, when set, are passed through `env`.
+// StarterImage, TailscaleHost and TailscaleFQDN, when set, are passed through `env`.
 func UpArgs(workspace string, o UpOptions) []string {
 	var env []string
 	if o.StarterImage != "" {
@@ -34,6 +36,9 @@ func UpArgs(workspace string, o UpOptions) []string {
 	}
 	if o.TailscaleHost != "" {
 		env = append(env, TailscaleHostEnv+"="+o.TailscaleHost)
+	}
+	if o.TailscaleFQDN != "" {
+		env = append(env, TailscaleFQDNEnv+"="+o.TailscaleFQDN)
 	}
 	var args []string
 	if len(env) > 0 {

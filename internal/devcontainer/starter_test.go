@@ -126,8 +126,10 @@ func TestStarterDevcontainerJSON(t *testing.T) {
 	if c.ContainerEnv["IS_SANDBOX"] != "1" || c.ContainerEnv["CLAUDE_CONFIG_DIR"] != "/root/.claude-auth" {
 		t.Errorf("containerEnv = %v", c.ContainerEnv)
 	}
-	if c.ContainerEnv[TailscaleHostEnv] != "${localEnv:"+TailscaleHostEnv+"}" {
-		t.Errorf("containerEnv %s = %q", TailscaleHostEnv, c.ContainerEnv[TailscaleHostEnv])
+	for _, k := range []string{TailscaleHostEnv, TailscaleFQDNEnv} {
+		if c.ContainerEnv[k] != "${localEnv:"+k+"}" {
+			t.Errorf("containerEnv %s = %q", k, c.ContainerEnv[k])
+		}
 	}
 	// The forwarded git config is included, not mounted at git's XDG path
 	// (git config --global would write to that read-only file).

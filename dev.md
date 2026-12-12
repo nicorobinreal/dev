@@ -98,6 +98,7 @@ Every project has a short name, used by all commands and for everything local to
 8. sshd host keys and `authorized_keys` for the container written to `~/.config/dev/container-ssh/`.
 9. Git identity from the Mac (`user.name`, `user.email`, `init.defaultBranch` from its global config, nothing else) written to `~/.config/dev/git/config`, which the VM's `~/.gitconfig` includes.
 10. `DEV_TAILSCALE_HOST=<machine>-<name>` in `/etc/environment` (replacing only that line; Lima keeps its own block there). pam_env loads it into every SSH session, so `devcontainer up` sees it whether `dev`, VS Code or a shell starts it. pam_env only runs at login, so after this step `dev` closes the persistent SSH master connection (as after the Docker step), and `dev upgrade` on a running VM warns that an editor server already running there keeps the old environment until it restarts (`dev down` + `dev up`).
+11. `DEV_TAILSCALE_FQDN=<machine>-<name>.<tailnet>.ts.net` in `/etc/environment`, from the node's own DNS name in `tailscale status`, the same way as step 10. iOS doesn't resolve the short name, so apps need the full one in their allowed hosts too.
 
 The VM records the IDs of every step it has run in `/etc/dev/provision-steps` (one per line), not just the highest number, so steps can be added in any order during development. `dev upgrade` runs any known step missing from that file. A later optimisation: provision once into a base VM and copy it for each `dev new`.
 
@@ -161,7 +162,7 @@ All credentials are full-access. There are no per-project scopes and no extra fl
 **Starter `devcontainer.json` (sketch):**
 
 ```jsonc
-// dev starter v3
+// dev starter v4
 {
   "name": "${localWorkspaceFolderBasename}",
   "build": { "dockerfile": "Dockerfile" },
@@ -184,7 +185,8 @@ All credentials are full-access. There are no per-project scopes and no extra fl
     "IS_SANDBOX": "1",
     "CLAUDE_CONFIG_DIR": "/root/.claude-auth",
     "HISTFILE": "/commandhistory/.bash_history",
-    "DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}"
+    "DEV_TAILSCALE_HOST": "${localEnv:DEV_TAILSCALE_HOST}",
+    "DEV_TAILSCALE_FQDN": "${localEnv:DEV_TAILSCALE_FQDN}"
   },
   "initializeCommand": "mkdir -p $HOME/.config/dev/git && (test -s $HOME/.config/dev/gh/token || (echo 'run dev up' && exit 1))",
   "postCreateCommand": "git config --global url.https://github.com/.insteadOf git@github.com: && git config --global --add include.path /run/dev/git/config",
@@ -198,11 +200,11 @@ All credentials are full-access. There are no per-project scopes and no extra fl
 - **Host networking.** Compose services' published ports are on `localhost` for agents and the dev server; the container sshd listens on port 2222 on the VM.
 - **`initializeCommand`** runs on the VM and fails fast with a clear message when the token file is missing. It also creates `~/.config/dev/git/` so the git config mount has a source on a VM that hasn't run the `git-config` step yet.
 - **Git config by include, folder mount.** Mounting `/root/.gitconfig` read-only would break `gh auth setup-git`, which writes there. Git's XDG file (`~/.config/git/config`) doesn't work either: `git config --global` writes to it when `~/.gitconfig` doesn't exist yet, so the first `postCreateCommand` write fails on the read-only mount. So the folder is mounted at `/run/dev/git` and included from `~/.gitconfig`. It is a folder, not the file, for the same inode reason as the gh token, so a `dev up` re-sync shows up in a running container.
-- **`DEV_TAILSCALE_HOST` from the VM's environment.** The starter is the same file for every project (it is recognised by its hash), so the per-project tailnet name can't be written into it. The VM sets it in `/etc/environment` (step 10), and `dev` also passes it to `devcontainer up` explicitly, so it is there on a VM that hasn't run that step yet, and over an SSH master connection opened before the step ran (pam_env only applies at login). The sshd feature copies the container's environment to `/etc/environment`, so SSH sessions into the container see it too.
+- **`DEV_TAILSCALE_HOST` and `DEV_TAILSCALE_FQDN` from the VM's environment.** The starter is the same file for every project (it is recognised by its hash), so the per-project tailnet names can't be written into it. The VM sets them in `/etc/environment` (steps 10 and 11), and `dev` also passes them to `devcontainer up` explicitly, so they are there on a VM that hasn't run those steps yet, and over an SSH master connection opened before the step ran (pam_env only applies at login). The sshd feature copies the container's environment to `/etc/environment`, so SSH sessions into the container see them too.
 - **gh login in `postStartCommand`** (not `postCreateCommand`), so every container start picks up the current token.
 - **`dev-sshd-keys`** (small script in the image) points sshd at the persisted host keys and installs `authorized_keys`, so rebuilds don't change the container's SSH identity.
 
-**Starter `Dockerfile`:** `FROM ghcr.io/nicorobinreal/dev-starter:v3`, with room for project-specific lines below it. The prebuilt image runs as root only (no `vscode` user) and holds a Debian base, Node LTS, Go, Claude Code, Codex, OpenCode, the baked-in features and `dev-sshd-keys`. A new VM pulls it in seconds; only lines a project adds are built locally. Logins happen inside the container and persist in the volumes above. `DEV_STARTER_IMAGE` overrides the image (used by e2e before the image is published).
+**Starter `Dockerfile`:** `FROM ghcr.io/nicorobinreal/dev-starter:v4`, with room for project-specific lines below it. The prebuilt image runs as root only (no `vscode` user) and holds a Debian base, Node LTS, Go, Claude Code, Codex, OpenCode, the baked-in features and `dev-sshd-keys`. A new VM pulls it in seconds; only lines a project adds are built locally. Logins happen inside the container and persist in the volumes above. `DEV_STARTER_IMAGE` overrides the image (used by e2e before the image is published).
 
 **Harnesses run without approval prompts** (the VM is the security boundary):
 
